@@ -302,11 +302,17 @@ wss.on("connection", (ws) => {
 
   ws.on("close", () => {
     if (room && peer) {
+      const wasPublisher = peer.role === "publisher";
       room.removePeer(peer.id);
       console.log(
         `[sfu] ${peer.id} left ${room.id} — ${room.peers.size} peer(s)`,
       );
-      if (room.peers.size === 0) {
+      // The program worker holds a peer open, so a room is done when it has
+      // no publishers left (or no peers at all).
+      const hasPublisher = [...room.peers.values()].some(
+        (candidate) => candidate.role === "publisher",
+      );
+      if (room.peers.size === 0 || (wasPublisher && !hasPublisher)) {
         rooms.delete(room.id);
         void programWorkers.close(room.id);
       }
