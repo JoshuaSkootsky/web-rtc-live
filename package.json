@@ -9,6 +9,9 @@
   ],
   "scripts": {
     "dev": "concurrently -k -n sfu,web -c cyan,magenta \"npm:dev:sfu\" \"npm:dev:web\"",
+    "demo": "node scripts/demo.mjs",
+    "demo:tunnel": "node scripts/demo.mjs --tunnel",
+    "capture": "node scripts/capture-demo.mjs",
     "dev:sfu": "npm run dev --workspace services/sfu",
     "dev:web": "npm run dev --workspace apps/web",
     "build": "npm run build --workspace apps/web",
