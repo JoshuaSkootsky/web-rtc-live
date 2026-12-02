@@ -1,0 +1,25 @@
+{
+  "name": "live-video",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n sfu,web -c cyan,magenta \"npm:dev:sfu\" \"npm:dev:web\"",
+    "dev:sfu": "npm run dev --workspace services/sfu",
+    "dev:web": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspace apps/web",
+    "start": "npm run start --workspace services/sfu",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^24.0.0",
+    "concurrently": "^9.1.0",
+    "typescript": "5.9.3"
+  }
+}
