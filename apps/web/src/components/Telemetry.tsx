@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import type { IceServer } from "@live-video/protocol";
 import type { StatsSnapshot } from "../lib/stats";
 
 const DASH = "—";
@@ -48,12 +50,45 @@ export function SignalPanel({
   transportId: string | null;
   mode: "send" | "recv";
 }) {
+  // Shows whether browsers actually received a TURN config from the SFU —
+  // the "is relaying possible here" answer, straight from /api/config.
+  const [turn, setTurn] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/config")
+      .then(
+        (response) => response.json() as Promise<{ iceServers?: IceServer[] }>,
+      )
+      .then((config) => {
+        if (cancelled) return;
+        const urls = (config.iceServers ?? []).flatMap((server) =>
+          Array.isArray(server.urls) ? server.urls : [server.urls],
+        );
+        const turnUrls = urls.filter((url) => String(url).startsWith("turn"));
+        const host =
+          String(turnUrls[0] ?? "").match(/^turns?:([^:?]+)/)?.[1] ?? "turn";
+        const label =
+          turnUrls.length === 0
+            ? "none"
+            : `${host}${turnUrls.length > 1 ? ` ×${turnUrls.length}` : ""}`;
+        setTurn(label);
+      })
+      .catch(() => {
+        if (!cancelled) setTurn(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const rows: Array<[string, string]> = [
     ["direction", mode === "send" ? "publish" : "subscribe"],
     ["ice pair", stats?.icePair ?? DASH],
     ["ice state", stats?.iceState ?? DASH],
     ["dtls", stats?.dtlsState ?? DASH],
     ["codec", stats?.codec ?? DASH],
+    ["turn", turn ?? DASH],
     [
       "jitter buffer",
       stats?.jitterBufferMs != null

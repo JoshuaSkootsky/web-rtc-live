@@ -112,9 +112,23 @@ carries HTTPS and signaling; **WebRTC media does not ride the tunnel** —
 browsers dial the SFU directly over UDP/DTLS-SRTP:
 
 - viewers on your machine / LAN → works out of the box
-- internet viewers → the SFU needs a public IP with UDP 40000–40100 open, or
-  a TURN server via the `ICE_SERVERS` env (coturn works; credentials are
-  passed through to clients untouched)
+- internet viewers → two conditions: the SFU on a public IP (or
+  port-forwarded UDP 40000–40100 via `ANNOUNCED_IP`), **and** TURN for
+  cellular/corporate networks — TURN fixes the *browser's* NAT, not the
+  server's, so the SFU must stay reachable either way
+
+TURN is one `.env` away. Create credentials on a hosted TURN service
+(Metered TURN has a free tier; Twilio works too), copy `.env.example` to
+`.env`, and paste them into `ICE_SERVERS`. Every browser receives the servers
+via signaling — the Signal panel's `turn` row confirms it landed, and a
+viewer that only works via relay shows `udp/relay ↔ host` in its ICE pair.
+Self-hosting coturn works too:
+
+```bash
+docker run --network host coturn/coturn:latest turnserver -n --lt-cred-mech \
+  --user=live:hunter2 --realm=live.video --listening-port=3478 \
+  --min-port=49160 --max-port=49200 --no-cli
+```
 
 ## Repo layout
 

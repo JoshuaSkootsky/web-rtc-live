@@ -1,5 +1,28 @@
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { IceServer } from "@live-video/protocol";
+
+/**
+ * Minimal .env loader — TURN credentials shouldn't live in shell history.
+ * Real environment variables win over this file.
+ */
+function loadDotEnv(path: string): void {
+  if (!existsSync(path)) return;
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const eq = trimmed.indexOf("=");
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const value = trimmed
+      .slice(eq + 1)
+      .trim()
+      .replace(/^["']|["']$/g, "");
+    if (process.env[key] === undefined) process.env[key] = value;
+  }
+}
+
+loadDotEnv(fileURLToPath(new URL("../../../.env", import.meta.url)));
 
 function parseIceServers(raw: string | undefined): IceServer[] {
   if (!raw) return [{ urls: "stun:stun.l.google.com:19302" }];
